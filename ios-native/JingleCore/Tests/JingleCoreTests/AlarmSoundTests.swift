@@ -141,10 +141,10 @@ final class AlarmSoundTests: XCTestCase {
         let notification = AlarmArmingPolicy.plan(alarmKitAuthorized: false, resolvedSound: sound)
         XCTAssertEqual(notification.route, .localNotification)
         XCTAssertEqual(notification.notificationSound, sound)
-        XCTAssertTrue(notification.holdBedsidePlayback)
+        XCTAssertFalse(notification.holdBedsidePlayback)
         XCTAssertFalse(notification.breaksThroughSilentSwitchWhenSuspended)
 
-        XCTAssertTrue(BedsideSessionPolicy.shouldHold(
+        XCTAssertFalse(BedsideSessionPolicy.shouldHold(
             alarmKitAuthorized: false,
             hasEnabledAlarm: true,
             isRinging: false,
@@ -201,7 +201,8 @@ final class AlarmSoundTests: XCTestCase {
     func testGuidanceMentionsSilentSwitchForBothAlarmKitStates() {
         XCTAssertTrue(SilentSwitchGuidance.footnote(alarmKit: .authorized).contains("Ring/Silent"))
         XCTAssertTrue(SilentSwitchGuidance.footnote(alarmKit: .denied).contains("Ring/Silent"))
-        XCTAssertTrue(SilentSwitchGuidance.footnote(alarmKit: .unavailable).contains("bedside"))
+        XCTAssertTrue(SilentSwitchGuidance.footnote(alarmKit: .unavailable).contains("Ring/Silent"))
+        XCTAssertFalse(SilentSwitchGuidance.footnote(alarmKit: .unavailable).localizedCaseInsensitiveContains("inaudible"))
     }
 
     private func soundURL(_ name: String) -> URL {

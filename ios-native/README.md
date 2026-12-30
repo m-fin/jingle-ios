@@ -1,6 +1,6 @@
 # Jingle for Xcode
 
-Native SwiftUI alarm clock for iPhone. Bundle id `app.jingle.ios`. Version 1.0.0 (1).
+Native SwiftUI alarm clock for iPhone. Bundle id `app.jingle.ios`. Version 1.0.0 (2). Team `5L6NK453V3`.
 
 Designed by Matthew Finley. The source is MIT, same as the rest of this repository. Copyright 2026 Matthew Finley.
 
@@ -22,8 +22,8 @@ You need Xcode 16 or newer and the Individual Apple Developer Program membership
 
 4. The scheme list should show **Jingle**. If it does not, choose Product → Scheme → Jingle.
 5. Set the run destination to your iPhone, not a simulator. The locked-phone check below needs a real device.
-6. Select the **Jingle** target, then Signing & Capabilities. Set **Team** to your Individual Team. Leave the bundle id as `app.jingle.ios`.
-7. Select the **JingleWidgets** target and set the same team. Leave its bundle id as `app.jingle.ios.widgets`.
+6. Select the **Jingle** target, then Signing & Capabilities. The project team is `5L6NK453V3`. Leave the bundle id as `app.jingle.ios`.
+7. Select the **JingleWidgets** target and confirm the same team. Leave its bundle id as `app.jingle.ios.widgets`.
 8. Let Xcode register these capabilities. Do not add any other entitlement.
    - App Group `group.app.jingle.ios` on both targets
    - Time Sensitive Notifications on the app target only
@@ -50,7 +50,7 @@ While a wake is playing, Jingle uses an audio session with category Playback and
 
 On iOS 26, an allowed Alarm is the locked-phone path. AlarmKit rings on the Lock Screen, in the background, and when the Ring/Silent switch is on silent. The tone is the same 28-second mono little-endian CAF, copied to the top of the app bundle. Jingle does not also post a sounding notification for that alarm, so the tone is not played twice.
 
-Without AlarmKit (iOS 17 through 25, or Alarms denied), Jingle schedules a Time Sensitive notification with that CAF. The notification sound follows the Ring/Silent switch. If you leave Jingle running, it keeps an inaudible playback session in the background so the in-app tone can still start when the phone locks. Force-quitting Jingle ends that session. When Jingle is open, the notification delegate presents a banner, the notification list, and sound, and starts the same playback immediately.
+Without AlarmKit (iOS 17 through 25, or Alarms denied), Jingle schedules a Time Sensitive notification with that CAF. The notification sound follows the Ring/Silent switch, and Focus can hide the alert. Jingle does not keep an inaudible playback session running in the background. Background audio starts only after a wake is already ringing. When Jingle is open, the notification delegate presents a banner, the notification list, and sound, and starts the same playback immediately.
 
 If notifications, sound, or Time Sensitive alerts are off, the main screen shows a short banner and an **Open Settings** button (or **Allow Notifications** if iOS has not asked yet).
 
@@ -63,7 +63,7 @@ Do this on a physical iPhone before you archive. The Simulator does not reproduc
 3. Add an alarm two or three minutes ahead. Leave the tone on A Pocket of Bells and choose a 30 second rise.
 4. **Switch set to Ring, Jingle open.** Stay in Jingle. At the minute you should hear the tone and see the ringing screen, not only a banner.
 5. **Switch set to Ring, phone locked.** Leave Jingle and lock the phone. The lock screen should show Jingle’s alert and, when a next alarm is armed, the Live Activity. The bell tone plays. Open Jingle and tap **Dismiss**.
-6. **Switch set to Silent, phone locked.** Flip the Ring/Silent switch to silent, set another alarm a couple of minutes ahead, leave Jingle, and lock the phone. On iOS 26 with Alarms allowed, the tone still plays. Without Alarms, it still plays if Jingle was left running (not force-quit). Force-quit Jingle, set the switch to silent, and the locked notification stays quiet. That last case is the Ring/Silent switch, not a missing sound file.
+6. **Switch set to Silent, phone locked.** Flip the Ring/Silent switch to silent, set another alarm a couple of minutes ahead, leave Jingle, and lock the phone. On iOS 26 with Alarms allowed, the AlarmKit alert can still ring. Without Alarms, the locked notification follows the Ring/Silent switch and can stay quiet. That quiet case is the Ring/Silent switch, not a missing sound file. Focus can hide either alert.
 7. A one-time alarm turns off after dismiss. A repeating alarm stays armed for the next day.
 
 Home Screen widgets (small and medium) and Lock Screen widgets (rectangular and circular) show the next alarm. Add them from the widget gallery under Jingle.
@@ -99,3 +99,21 @@ The eight wake files in `Jingle/Sounds` are 28-second mono little-endian 16-bit 
 This build targets iOS 17. AlarmKit covers the silent switch on iOS 26 and does not need a special entitlement.
 
 **Critical Alerts** stay out of `Jingle.entitlements`. Apple grants `com.apple.developer.usernotifications.critical-alerts` only after a separate approval. Adding it before that approval breaks signing.
+
+## Timers
+
+The **Timers** tab sits next to **Alarms**. One tap starts 15m, 30m, 1h, 2h, 3h, 4h, 6h, 8h or 12h, and **Custom hours and minutes** goes up to 99 h 59 min. Run up to twelve at once. Each has a name, a tone from the same eight wake pieces, and Pause / Resume / Cancel. Tap a timer to rename it or change its length.
+
+A timer counts to a wall-clock end time, so it keeps going with Jingle closed. When it ends:
+
+- iOS 26 with Alarms allowed: an AlarmKit alarm rings on the Lock Screen and on silent.
+- Otherwise: a Time Sensitive notification with the timer's tone, plus two follow-up nudges (+1 and +3 min) until you stop it.
+- Jingle open: a full-screen "Time's up" with Stop, and the tone plays from the app.
+
+A Live Activity (Lock Screen and Dynamic Island) counts down each running timer, and the **Timers** widget (small, medium, Lock Screen circular, rectangular and inline) shows the next ones. Siri: "Start a 2 hour timer in Jingle". The Shortcuts app also has "Start a custom Jingle timer". Nothing flashes or strobes.
+
+`JingleTimer`, `TimerLibrary`, `TimerStore` and the notification, AlarmKit and Live Activity planners are in `JingleCore` with tests in `TimerTests.swift` (`swift test` in `JingleCore`). The catalog-track option from the Expo app is not in this native app, so timers use the eight bundled wake tones.
+
+## Links and Siri
+
+`jingle://alarm?hour=23&minute=11&label=Night` opens the Alarms tab and arms a one-time alarm. The same time and label turns that alarm back on instead of adding a duplicate. `jingle://timers` opens Timers. `jingle://timers?minutes=15&label=Tea` starts that timer. Opening the same timer link again keeps the timer that is already running or paused. Siri and Shortcuts: "Set an alarm in Jingle".

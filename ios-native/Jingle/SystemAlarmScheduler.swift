@@ -3,6 +3,7 @@ import JingleCore
 import SwiftUI
 
 #if canImport(AlarmKit)
+import ActivityKit
 import AlarmKit
 import AppIntents
 #endif
@@ -87,14 +88,14 @@ private enum AlarmKitBridge {
             metadata: JingleAlarmMetadata(alarmID: draft.alarmID),
             tintColor: JingleTheme.orange
         )
-        let time = Alarm.Schedule.Relative.Time(hour: draft.hour, minute: draft.minute)
-        let schedule: Alarm.Schedule
+        let time = AlarmKit.Alarm.Schedule.Relative.Time(hour: draft.hour, minute: draft.minute)
+        let schedule: AlarmKit.Alarm.Schedule
         if draft.weekdays.isEmpty {
             schedule = .relative(.init(time: time, repeats: .never))
         } else {
             schedule = .relative(.init(time: time, repeats: .weekly(draft.weekdays.map(localeWeekday))))
         }
-        let sound: AlertConfiguration.AlertSound
+        let sound: ActivityKit.AlertConfiguration.AlertSound
         switch BundledWakeSound.choice(for: draft.soundFileName) {
         case .custom(let name):
             sound = .named(name)

@@ -72,6 +72,9 @@ struct AlarmHomeView: View {
         .sheet(item: $model.editor) { draft in
             AlarmEditorView(draft: draft)
         }
+        .sheet(isPresented: $model.showingSettings) {
+            SettingsView()
+        }
         .fullScreenCover(isPresented: Binding(
             get: { model.ringingAlarmID != nil },
             set: { presented in
@@ -89,6 +92,15 @@ struct AlarmHomeView: View {
                 .font(.jingleTime(28))
                 .foregroundStyle(JingleTheme.text)
             Spacer()
+            Button {
+                model.showingSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(JingleTheme.orangeText)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Settings")
             Button(action: model.addAlarm) {
                 Image(systemName: "plus")
                     .font(.system(size: 20, weight: .semibold))
@@ -195,7 +207,7 @@ struct AlarmHomeView: View {
 
     private var footnotes: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Plays alongside the iPhone Clock app, even at the same minute. Once a wake has started, Jingle keeps playing in the background and follows the volume buttons.")
+            Text("Plays alongside the iPhone Clock app, even at the same minute. Once a wake has started, that tone can keep playing if you leave Jingle. Background audio is used only while an alarm or timer is ringing.")
             Text(SilentSwitchGuidance.footnote(alarmKit: model.readiness.alarmKit))
             Text("Designed by Matthew Finley. Alarms stay on this iPhone.")
         }

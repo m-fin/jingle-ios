@@ -23,7 +23,18 @@ final class AlarmNotificationScheduler {
             intentIdentifiers: [],
             options: [.customDismissAction]
         )
-        center.setNotificationCategories([category])
+        let stopTimer = UNNotificationAction(
+            identifier: TimerNotificationIdentity.stopActionIdentifier,
+            title: "Stop",
+            options: []
+        )
+        let timerCategory = UNNotificationCategory(
+            identifier: TimerNotificationIdentity.categoryIdentifier,
+            actions: [stopTimer],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([category, timerCategory])
     }
 
     func clearDelivered(for alarmID: String) async {
@@ -39,7 +50,9 @@ final class AlarmNotificationScheduler {
         let ours = pending.map(\.identifier).filter { $0.hasPrefix(AlarmNotificationIdentity.prefix) }
         center.removePendingNotificationRequests(withIdentifiers: ours)
 
-        let plans = AlarmNotificationPlanner.requests(for: alarms, now: now, calendar: calendar)
+        let remaining = await center.pendingNotificationRequests()
+        let limit = LocalNotificationBudget.remaining(after: remaining.count)
+        let plans = Array(AlarmNotificationPlanner.requests(for: alarms, now: now, calendar: calendar).prefix(limit))
         for plan in plans {
             let content = UNMutableNotificationContent()
             content.title = plan.title
