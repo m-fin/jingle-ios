@@ -7,6 +7,8 @@ import WidgetKit
 
 @MainActor
 final class AlarmController: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = AlarmController()
+
     @Published var library: AlarmLibrary = .empty
     @Published var now = Date()
     @Published var readiness = PermissionReadinessEvaluator.evaluate(
@@ -15,6 +17,7 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
     @Published var ringingAlarmID: String?
     @Published var editor: EditorDraft?
     @Published var previewingTone: WakeTone?
+    @Published var showingSettings = false
 
     let permissions = AlarmPermissionsManager()
     private let store = AlarmStore.appGroup()
@@ -57,8 +60,10 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
             _ = await permissions.requestAuthorization()
         }
         await refreshPermissions()
-        await armAlarms(now: Date())
-        await liveActivities.sync(library: library, now: Date(), ringingID: nil)
+        now = Date()
+        await armAlarms(now: now)
+        ringIfDue()
+        await liveActivities.sync(library: library, now: Date(), ringingID: ringingAlarmID)
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.tick()
@@ -71,10 +76,10 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
     func noteScenePhase(_ phase: ScenePhase) async {
         sceneIsActive = phase == .active
         if phase == .active {
+            now = Date()
             await refreshPermissions()
-            await armAlarms(now: Date())
-        } else {
-            refreshBedside()
+            await armAlarms(now: now)
+            ringIfDue()
         }
     }
 
@@ -121,6 +126,24 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
         stopPreview()
     }
 
+    /// Adds or re-enables a one-shot alarm from a link or Siri. Returns the armed alarm.
+    @discardableResult
+    func armOneShot(hour: Int, minute: Int, label: String) -> Alarm? {
+        if !didStart {
+            library = AlarmLibrarySeeder.seedIfNeeded(store.load())
+        }
+        var next = library
+        guard let alarm = next.armOneShot(hour: hour, minute: minute, label: label) else { return nil }
+        library = next
+        persistSchedule()
+        return alarm
+    }
+
+    func arm(from url: URL) -> Bool {
+        guard let request = AlarmLink.parse(url) else { return false }
+        return armOneShot(hour: request.hour, minute: request.minute, label: request.label) != nil
+    }
+
     func delete(_ id: String) {
         library.alarms.removeAll { $0.id == id }
         if ringingAlarmID == id {
@@ -160,16 +183,23 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
         ringingAlarmID = nil
         persistSchedule()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        refreshBedside()
     }
 
     private func tick() {
         now = Date()
-        guard ringingAlarmID == nil, let upcoming else { return }
-        let delta = now.timeIntervalSince(upcoming.fireDate)
-        if delta >= 0, delta < 50 {
-            beginRinging(alarmID: upcoming.alarm.id)
-        }
+        ringIfDue()
+    }
+
+    /// `nextFireDate` is strictly after `now`, so ringing uses the last fire minute.
+    private func ringIfDue() {
+        guard ringingAlarmID == nil else { return }
+        guard let due = AlarmScheduleCalculator.dueAlarm(
+            alarms: library.alarms,
+            now: now,
+            calendar: calendar,
+            dismissal: library.dismissal
+        ) else { return }
+        beginRinging(alarmID: due.alarm.id)
     }
 
     private func beginRinging(alarmID: String) {
@@ -183,7 +213,6 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
         UIApplication.shared.isIdleTimerDisabled = true
         // `.playback` ignores the Ring/Silent switch for as long as this session is running.
         engine.playAlarm(tone: alarm.tone, rampSeconds: alarm.progressiveRampSeconds, alarmID: alarmID)
-        refreshBedside()
         Task {
             await liveActivities.sync(library: library, now: Date(), ringingID: alarmID)
         }
@@ -205,9 +234,9 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
             engine.dismiss()
             UIApplication.shared.isIdleTimerDisabled = false
             ringingAlarmID = nil
-            refreshBedside()
         }
         Task {
+            await armAlarms(now: Date())
             await liveActivities.sync(library: library, now: Date(), ringingID: ringingAlarmID)
             WidgetCenter.shared.reloadAllTimelines()
         }
@@ -228,30 +257,15 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
     /// AlarmKit when it is authorized, otherwise a notification whose sound was
     /// checked against the bundled CAF. A failed system alarm falls back to the notification.
     private func armAlarms(now: Date) async {
+        await refreshPermissions()
         let drafts = SystemAlarmPlanner.drafts(for: library.alarms, now: now, calendar: calendar)
         let authorized = readiness.alarmKit == .authorized
         if authorized, await SystemAlarmScheduler.sync(drafts) {
             await scheduler.reschedule(alarms: [], now: now)
-            refreshBedside()
             return
         }
         SystemAlarmScheduler.cancelRemembered()
         await scheduler.reschedule(alarms: library.alarms, now: now)
-        refreshBedside()
-    }
-
-    private func refreshBedside() {
-        let hold = BedsideSessionPolicy.shouldHold(
-            alarmKitAuthorized: readiness.alarmKit == .authorized,
-            hasEnabledAlarm: library.alarms.contains(where: \.enabled),
-            isRinging: ringingAlarmID != nil,
-            sceneIsActive: sceneIsActive
-        )
-        if hold {
-            engine.startBedside()
-        } else if ringingAlarmID == nil {
-            engine.stopBedside()
-        }
     }
 
     func userNotificationCenter(

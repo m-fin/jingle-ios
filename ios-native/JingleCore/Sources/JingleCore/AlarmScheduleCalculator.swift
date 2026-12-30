@@ -41,6 +41,67 @@ public enum AlarmScheduleCalculator {
         return nil
     }
 
+    /// How long after the fire minute Jingle still treats an alarm as due.
+    /// `nextFireDate` moves to the following occurrence at the exact minute, so
+    /// ringing cannot use that value.
+    public static let ringingWindow: TimeInterval = 15 * 60
+
+    /// Most recent fire instant that is at or before `now`.
+    public static func lastFireDate(
+        for alarm: Alarm,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Date? {
+        let alarm = alarm.normalized()
+        guard alarm.enabled else { return nil }
+        let oneShot = alarm.repeatWeekdays.isEmpty
+        let horizon = oneShot ? 2 : 8
+        let today = calendar.startOfDay(for: now)
+        var best: Date?
+        for offset in 0..<horizon {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+            if !oneShot {
+                let raw = calendar.component(.weekday, from: day)
+                guard let weekday = Weekday(rawValue: raw), alarm.repeatWeekdays.contains(weekday) else {
+                    continue
+                }
+            }
+            for candidate in occurrences(on: day, hour: alarm.hour, minute: alarm.minute, calendar: calendar) {
+                if candidate <= now, best == nil || candidate > best! {
+                    best = candidate
+                }
+            }
+        }
+        return best
+    }
+
+    /// An enabled alarm whose fire minute has arrived and has not been dismissed.
+    public static func dueAlarm(
+        alarms: [Alarm],
+        now: Date,
+        window: TimeInterval = ringingWindow,
+        calendar: Calendar = .current,
+        dismissal: AlarmDismissal? = nil
+    ) -> UpcomingAlarm? {
+        var best: UpcomingAlarm?
+        for alarm in alarms where alarm.enabled {
+            guard let fire = lastFireDate(for: alarm, now: now, calendar: calendar) else { continue }
+            let age = now.timeIntervalSince(fire)
+            guard age >= 0, age <= window else { continue }
+            if let dismissal, dismissal.alarmID == alarm.id, dismissal.at >= fire {
+                continue
+            }
+            if let current = best {
+                if fire > current.fireDate || (fire == current.fireDate && alarm.label < current.alarm.label) {
+                    best = UpcomingAlarm(alarm: alarm, fireDate: fire)
+                }
+            } else {
+                best = UpcomingAlarm(alarm: alarm, fireDate: fire)
+            }
+        }
+        return best
+    }
+
     public static func nextUpcoming(
         alarms: [Alarm],
         now: Date,

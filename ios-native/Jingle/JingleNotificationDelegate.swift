@@ -27,15 +27,27 @@ final class JingleNotificationDelegate: NSObject, UNUserNotificationCenterDelega
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        if TimerNotificationIdentity.timerID(from: notification.request.identifier) != nil {
+            Task { @MainActor in
+                TimerController.shared.userNotificationCenter(
+                    center,
+                    willPresent: notification,
+                    withCompletionHandler: completionHandler
+                )
+            }
+            return
+        }
         guard let controller else {
             completionHandler(Self.presentationOptions)
             return
         }
-        controller.userNotificationCenter(
-            center,
-            willPresent: notification,
-            withCompletionHandler: completionHandler
-        )
+        Task { @MainActor in
+            controller.userNotificationCenter(
+                center,
+                willPresent: notification,
+                withCompletionHandler: completionHandler
+            )
+        }
     }
 
     func userNotificationCenter(
@@ -43,15 +55,27 @@ final class JingleNotificationDelegate: NSObject, UNUserNotificationCenterDelega
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        if TimerNotificationIdentity.timerID(from: response.notification.request.identifier) != nil {
+            Task { @MainActor in
+                TimerController.shared.userNotificationCenter(
+                    center,
+                    didReceive: response,
+                    withCompletionHandler: completionHandler
+                )
+            }
+            return
+        }
         guard let controller else {
             completionHandler()
             return
         }
-        controller.userNotificationCenter(
-            center,
-            didReceive: response,
-            withCompletionHandler: completionHandler
-        )
+        Task { @MainActor in
+            controller.userNotificationCenter(
+                center,
+                didReceive: response,
+                withCompletionHandler: completionHandler
+            )
+        }
     }
 }
 

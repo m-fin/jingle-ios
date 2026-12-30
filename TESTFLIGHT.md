@@ -1,8 +1,8 @@
 # Ship Jingle to TestFlight
 
-The Apple Developer Program enrollment for the Individual account is planned by 1 December 2026 and is still pending. Nothing below can be signed or uploaded until Apple approves that membership. You can still run Jingle in Expo Go, the iOS Simulator, or the web preview without that membership. Do not commit Apple passwords, API keys, `.p8` keys, or provisioning profiles. The source is public under the MIT license; signing material stays out of git.
+The App Store build is the native app in `ios-native/`, not the Expo tree. Team `5L6NK453V3` already owns App IDs `app.jingle.ios` and `app.jingle.ios.widgets`. Do not commit Apple passwords, API keys, `.p8` keys, or provisioning profiles. The source is public under the MIT license; signing material stays out of git.
 
-Bundle id, already set in `app.json`: `app.jingle.ios`
+Bundle id: `app.jingle.ios`
 
 ## 1. Finish the Apple account
 
@@ -83,11 +83,23 @@ Smoke test:
 - **Time Sensitive.** Alarm notifications use Time Sensitive interruption level so they can surface during Focus when the person allows it. Focus can still be configured to hide them.
 - **No push server.** Remote notifications are disabled in the config plugin. There is nothing to host.
 
+## Native archive
+
+1. Open `ios-native/Jingle.xcodeproj` on a Mac with Xcode 16 or newer.
+2. Confirm team `5L6NK453V3` on Jingle and JingleWidgets.
+3. Confirm App Group `group.app.jingle.ios` on both App IDs.
+4. Run the locked-phone checks in [ios-native/README.md](ios-native/README.md), including a timer.
+5. Product → Archive, then distribute to App Store Connect.
+
+Do not archive the Expo `ios/` tree for this release.
+
 ## Still needed before the App Store
 
-- Apple Developer approval (planned by 1 December 2026), then the Apple ID EAS should use. `eas submit` asks for it. `eas.json` does not store it.
-- Register the bundle id `app.jingle.ios` on that team. It is set in `app.json` and has not been reserved until the account exists.
-- Screenshots from a real iPhone or the Simulator, a 1024 icon is already in the repo, and the privacy policy URL above.
-- Whether to apply for Critical Alerts. Without that entitlement, a locked iPhone follows the silent switch.
-- Whether the phone should keep snooze and extra alarms. The hardware PRD says one alarm and no snooze. This app ships both, and snooze can be turned off per alarm.
-- Different wake audio later, if wanted. Replace the files in `assets/sounds` and keep the same filenames, or regenerate them with `python3 scripts/generate-sounds.py`. Do not drop in copyrighted music.
+- Create the App Store Connect record for `app.jingle.ios`. The App IDs already exist on team `5L6NK453V3`.
+- Confirm App Group `group.app.jingle.ios` is assigned to the app and the widget.
+- Create App Store profiles, or let Xcode automatic signing create them at archive.
+- Screenshots of the timers build, including a Timers shot. Listing text is in [app-store/listing.md](app-store/listing.md).
+- Update https://matthewfinley.org/privacy/ and https://matthewfinley.org/support/ so they mention timers.
+- App Privacy: Data Not Collected. Age rating, price, and content rights in App Store Connect.
+- Do not add Critical Alerts.
+

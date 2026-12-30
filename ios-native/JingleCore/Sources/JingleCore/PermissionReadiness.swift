@@ -57,7 +57,7 @@ public enum PermissionGap: String, Equatable, Sendable, CaseIterable {
 }
 
 public struct PermissionReadiness: Equatable, Sendable {
-    public static let ringSwitchNote = "A locked notification follows the Ring/Silent switch. Allow Alarms, or leave Jingle open, to ring on silent too."
+    public static let ringSwitchNote = "Without Alarms, a locked notification follows the Ring/Silent switch. Focus can hide it. Allow Alarms if you want the Lock Screen alert on silent."
 
     public var authorization: NotificationAuthorization
     public var alarmKit: AlarmKitAuthorization

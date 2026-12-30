@@ -8,7 +8,7 @@ Designed by Matthew Finley. Source is released under the [MIT License](LICENSE).
 
 ## Native Xcode app
 
-`ios-native/` is a SwiftUI project for the same bundle id, `app.jingle.ios`. Open `ios-native/Jingle.xcodeproj` on a Mac. The Expo app in this folder stays as it is. Steps are in [ios-native/README.md](ios-native/README.md).
+`ios-native/` is the App Store build: SwiftUI, bundle id `app.jingle.ios`, widget `app.jingle.ios.widgets`. Open `ios-native/Jingle.xcodeproj` on a Mac. The Expo app in this folder stays as a preview. Steps are in [ios-native/README.md](ios-native/README.md). Listing text and review notes are in [app-store/](app-store/).
 
 The hardware notes in `assets/` describe a separate one-button clock (one alarm, no snooze, no phone). This repository is the iPhone app, which keeps repeat alarms and an optional snooze because a phone can hold them. Snooze can be turned off on each alarm.
 

@@ -90,8 +90,8 @@ public struct AlarmArmingPlan: Equatable, Sendable {
     /// system alarm is the failure we are fixing, so this is never a sounding-off banner
     /// standing in for the alarm.
     public var notificationSound: NotificationSoundChoice?
-    /// Keep an inaudible `.playback` session so a locked or backgrounded phone can still
-    /// start the wake tone when AlarmKit is not available.
+    /// Always false. Jingle does not keep an inaudible background session alive.
+    /// A locked phone rings through AlarmKit or a local notification.
     public var holdBedsidePlayback: Bool
     public var breaksThroughSilentSwitchWhenSuspended: Bool
 
@@ -124,23 +124,23 @@ public enum AlarmArmingPolicy {
         return AlarmArmingPlan(
             route: .localNotification,
             notificationSound: resolvedSound,
-            holdBedsidePlayback: true,
+            holdBedsidePlayback: false,
             breaksThroughSilentSwitchWhenSuspended: false
         )
     }
 }
 
 public enum BedsideSessionPolicy {
-    /// Hold the playback session only while an alarm is armed, Jingle is not already
-    /// ringing, AlarmKit is not covering the silent switch, and the scene is not active.
-    /// An active scene already runs the one-second clock.
+    /// Guideline 2.5.4: background audio is only for an alarm or timer that is
+    /// already ringing. An inaudible keep-alive session is not used.
     public static func shouldHold(
         alarmKitAuthorized: Bool,
         hasEnabledAlarm: Bool,
         isRinging: Bool,
         sceneIsActive: Bool
     ) -> Bool {
-        hasEnabledAlarm && !isRinging && !alarmKitAuthorized && !sceneIsActive
+        _ = (alarmKitAuthorized, hasEnabledAlarm, isRinging, sceneIsActive)
+        return false
     }
 }
 
@@ -148,9 +148,9 @@ public enum SilentSwitchGuidance {
     public static func footnote(alarmKit: AlarmKitAuthorization) -> String {
         switch alarmKit {
         case .authorized:
-            return "Alarms ring with the phone locked, with Jingle in the background, and with the Ring/Silent switch on silent."
+            return "With Alarms allowed, Jingle can ring on the Lock Screen, including when the Ring/Silent switch is on silent. Focus can still hide an alert."
         case .unavailable, .notDetermined, .denied:
-            return "With the Ring/Silent switch on silent, leave Jingle open so bedside playback can ring. Set the switch to Ring if you lock the phone after force-quitting Jingle."
+            return "Without Alarms, a locked iPhone uses a notification. The Ring/Silent switch and Focus can mute or hide that notification."
         }
     }
 }

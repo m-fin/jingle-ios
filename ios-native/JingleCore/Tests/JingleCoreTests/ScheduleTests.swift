@@ -44,6 +44,36 @@ final class ScheduleTests: XCTestCase {
         XCTAssertEqual(next, utc("2026-11-17T11:00:00Z"))
     }
 
+    func testDueAlarmRingsAtTheFireMinuteAndForFifteenMinutes() {
+        let alarm = make(hour: 6, minute: 0, days: Weekday.weekdays)
+        let exactly = utc("2026-11-16T11:00:00Z") // Mon 6:00 AM
+        let due = AlarmScheduleCalculator.dueAlarm(alarms: [alarm], now: exactly, calendar: calendar)
+        XCTAssertEqual(due?.alarm.id, alarm.id)
+        XCTAssertEqual(due?.fireDate, exactly)
+
+        let later = exactly.addingTimeInterval(14 * 60)
+        XCTAssertEqual(
+            AlarmScheduleCalculator.dueAlarm(alarms: [alarm], now: later, calendar: calendar)?.fireDate,
+            exactly
+        )
+        let expired = exactly.addingTimeInterval(15 * 60 + 1)
+        XCTAssertNil(AlarmScheduleCalculator.dueAlarm(alarms: [alarm], now: expired, calendar: calendar))
+    }
+
+    func testDueAlarmSkipsADismissalAfterTheFireMinute() {
+        let alarm = make(hour: 6, minute: 0, days: [])
+        let exactly = utc("2026-11-16T11:00:00Z")
+        let dismissal = AlarmDismissal(alarmID: alarm.id, at: exactly.addingTimeInterval(20))
+        XCTAssertNil(
+            AlarmScheduleCalculator.dueAlarm(
+                alarms: [alarm],
+                now: exactly.addingTimeInterval(30),
+                calendar: calendar,
+                dismissal: dismissal
+            )
+        )
+    }
+
     func testDailyIncludesTodayWhenStillAhead() {
         let alarm = make(hour: 6, minute: 0, days: Set(Weekday.allCases))
         let before = utc("2026-11-16T10:00:00Z")
