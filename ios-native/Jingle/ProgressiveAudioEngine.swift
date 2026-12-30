@@ -147,18 +147,12 @@ final class ProgressiveAudioEngine {
 
     private func activateSession(completion: @escaping (Bool) -> Void) {
         let session = AVAudioSession.sharedInstance()
-        if #available(iOS 27.0, *) {
-            session.activate(options: []) { activated, _ in
-                completion(activated)
-            }
-        } else {
-            audioQueue.async {
-                do {
-                    try session.setActive(true)
-                    completion(true)
-                } catch {
-                    completion(false)
-                }
+        audioQueue.async {
+            do {
+                try session.setActive(true)
+                completion(true)
+            } catch {
+                completion(false)
             }
         }
     }
