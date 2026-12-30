@@ -122,6 +122,16 @@ enum SystemTimerScheduler {
         }
         #endif
     }
+
+    /// Silences a timer that is already alerting. `cancel` alone can leave the
+    /// Lock Screen / banner alert up after Stop.
+    static func stopAlerting(timerID: String) {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            TimerAlarmKitBridge.stopAlerting(timerID: timerID)
+        }
+        #endif
+    }
 }
 
 #if canImport(AlarmKit)
@@ -147,7 +157,7 @@ private enum TimerAlarmKitBridge {
         for (timerID, entry) in ledger {
             let keep = wanted[timerID].map { abs($0.fireDate.timeIntervalSince1970 - entry.fireAt) < 0.5 } ?? false
             if !keep {
-                try? manager.cancel(id: entry.id)
+                stopAndCancel(entry.id)
                 ledger[timerID] = nil
             }
         }
@@ -168,9 +178,22 @@ private enum TimerAlarmKitBridge {
 
     static func cancelAll() {
         for entry in loadLedger().values {
-            try? AlarmManager.shared.cancel(id: entry.id)
+            stopAndCancel(entry.id)
         }
         saveLedger([:])
+    }
+
+    static func stopAlerting(timerID: String) {
+        var ledger = loadLedger()
+        guard let entry = ledger[timerID] else { return }
+        stopAndCancel(entry.id)
+        ledger[timerID] = nil
+        saveLedger(ledger)
+    }
+
+    private static func stopAndCancel(_ id: UUID) {
+        try? AlarmManager.shared.stop(id: id)
+        try? AlarmManager.shared.cancel(id: id)
     }
 
     private static func configuration(

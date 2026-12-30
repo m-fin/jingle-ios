@@ -51,14 +51,13 @@ Keep the keyword field at 100 characters or fewer. The line above is 62 characte
 
 First App Store release. Alarms, timers, widgets, Live Activities, and Siri.
 
-## Screenshot plan
+## Screenshots
 
-Capture these from the native timers build. Do not use a shot covered by an “Open in Jingle?” dialog.
+6.9-inch shots from the native timers build, 1320×2868, no alpha, live in `app-store/screenshots/`:
 
-1. Alarms tab with the next alarm
-2. Alarm editor with a wake tone
-3. Timers tab with a running timer
-4. Timer ringing or Time’s up screen
-5. Lock Screen widget or Live Activity, if a device shot is available
+1. `01-alarm-home.png` — Alarms tab with the next alarm
+2. `02-new-alarm.png` — Add Alarm editor
+3. `03-tone-picker.png` — wake tone picker
+4. `04-timers.png` — Timers tab with a running timer
 
-Existing prep shots that still show the Time Sensitive banner are fine only if that banner matches the review device. Prefer clean shots of the shipping UI.
+Do not use a shot covered by an “Open in Jingle?” dialog, a permission prompt, or the Time Sensitive banner. A Lock Screen widget or Live Activity shot still needs a device if you want one in the set.

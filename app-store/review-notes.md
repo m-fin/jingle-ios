@@ -18,7 +18,7 @@ Siri: “Start a 2 hour timer in Jingle” or “Set an alarm in Jingle.”
 
 - iOS 26 with Alarms allowed: AlarmKit schedules the alarm or timer. That alert can appear on the Lock Screen, including when the Ring/Silent switch is on silent.
 - iOS 17 through 25, or Alarms denied: Jingle schedules a Time Sensitive local notification with the chosen tone. The Ring/Silent switch can mute that notification sound. Focus can hide the alert.
-- While Jingle is open, the app also plays the tone and shows Dismiss or Stop.
+- While Jingle is open, the app also plays the tone and shows Dismiss or Stop. Stop on a timer also silences the AlarmKit alert.
 - After a wake has started, the `audio` background mode keeps that audible tone playing if you leave the app. Jingle does not play silent audio to stay alive in the background.
 - Critical Alerts are not used and are not requested.
 

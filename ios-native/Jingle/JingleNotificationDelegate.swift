@@ -41,11 +41,13 @@ final class JingleNotificationDelegate: NSObject, UNUserNotificationCenterDelega
             completionHandler(Self.presentationOptions)
             return
         }
-        controller.userNotificationCenter(
-            center,
-            willPresent: notification,
-            withCompletionHandler: completionHandler
-        )
+        Task { @MainActor in
+            controller.userNotificationCenter(
+                center,
+                willPresent: notification,
+                withCompletionHandler: completionHandler
+            )
+        }
     }
 
     func userNotificationCenter(
@@ -67,11 +69,13 @@ final class JingleNotificationDelegate: NSObject, UNUserNotificationCenterDelega
             completionHandler()
             return
         }
-        controller.userNotificationCenter(
-            center,
-            didReceive: response,
-            withCompletionHandler: completionHandler
-        )
+        Task { @MainActor in
+            controller.userNotificationCenter(
+                center,
+                didReceive: response,
+                withCompletionHandler: completionHandler
+            )
+        }
     }
 }
 

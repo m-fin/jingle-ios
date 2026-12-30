@@ -171,6 +171,7 @@ final class TimerController: NSObject, ObservableObject {
         if ringingTimerID == id { stopRinging() }
         ringQueue.removeAll { $0 == id }
         library.remove(id: id)
+        SystemTimerScheduler.stopAlerting(timerID: id)
         persist()
         Task { await notifications.clear(timerID: id) }
     }
@@ -256,8 +257,14 @@ final class TimerController: NSObject, ObservableObject {
         ringingTimerID = nil
         library.acknowledge(id: id)
         store.save(library)
+        // Stop the AlarmKit alert immediately. The Darwin reload can see the
+        // already-saved library and skip rearm, which used to leave Tea ringing.
+        SystemTimerScheduler.stopAlerting(timerID: id)
         TimerLibraryNotifierBridge.postChanged()
-        Task { await notifications.clear(timerID: id) }
+        Task {
+            await notifications.clear(timerID: id)
+            await rearm()
+        }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         if let next = ringQueue.first {
             ringQueue.removeFirst()

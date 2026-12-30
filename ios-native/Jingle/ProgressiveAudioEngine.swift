@@ -4,7 +4,12 @@ import JingleCore
 
 /// Plays a bundled wake CAF. The first pass uses the whole file. Later passes loop the
 /// arrived section so the quiet opening does not return. The session mixes with Clock.
+///
+/// Session activation and `AVAudioPlayer` setup run off the main thread. On the
+/// simulator those calls can block behind AlarmKit, which would otherwise freeze Stop.
 final class ProgressiveAudioEngine {
+    private let audioQueue = DispatchQueue(label: "app.jingle.ios.audio", qos: .userInitiated)
+
     private var players: [AVAudioPlayer] = []
     private var activeIndex = 0
     private var outgoing: AVAudioPlayer?
@@ -21,6 +26,8 @@ final class ProgressiveAudioEngine {
     private var volumeTimer: Timer?
     private var stopTimer: Timer?
     private var previewing = false
+    /// Bumped whenever playback is torn down so a late session activation cannot start audio.
+    private var playbackGeneration = 0
 
     /// Interruptions update playback state and leave the Live Activity alone.
     var onInterruption: ((PlaybackInterrupt) -> Void)?
@@ -65,7 +72,8 @@ final class ProgressiveAudioEngine {
     }
 
     private func start(tone: WakeTone, rampSeconds: TimeInterval) {
-        tearDownPlayers()
+        playbackGeneration += 1
+        let generation = playbackGeneration
         self.rampSeconds = rampSeconds
         elapsedBeforePause = 0
         segmentStarted = Date()
@@ -73,24 +81,49 @@ final class ProgressiveAudioEngine {
         crossfading = false
         activeIndex = 0
         guard let url = Self.bundleURL(for: tone) else { return }
+        audioQueue.async { [weak self] in
+            self?.tearDownPlayers()
+        }
         do {
-            try configureSession()
+            try configureCategory()
+        } catch {
+            tearDownPlayback()
+            return
+        }
+        activateSession { [weak self] activated in
+            guard let self else { return }
+            self.audioQueue.async {
+                guard self.playbackGeneration == generation else { return }
+                guard activated else {
+                    DispatchQueue.main.async { self.tearDownPlayback() }
+                    return
+                }
+                self.startPlayers(url: url)
+            }
+        }
+    }
+
+    private func startPlayers(url: URL) {
+        do {
             let first = try AVAudioPlayer(contentsOf: url)
             let second = try AVAudioPlayer(contentsOf: url)
-            first.prepareToPlay()
-            second.prepareToPlay()
             first.numberOfLoops = 0
             second.numberOfLoops = 0
             first.currentTime = 0
             players = [first, second]
             first.volume = Float(masterGain())
             first.play()
-            volumeTimer?.invalidate()
-            volumeTimer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] _ in
-                self?.tick()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.volumeTimer?.invalidate()
+                self.volumeTimer = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] _ in
+                    self?.audioQueue.async { self?.tick() }
+                }
             }
         } catch {
-            tearDownPlayback()
+            DispatchQueue.main.async { [weak self] in
+                self?.tearDownPlayback()
+            }
         }
     }
 
@@ -99,7 +132,7 @@ final class ProgressiveAudioEngine {
         return Bundle.main.url(forResource: name.deletingPathExtension, withExtension: name.pathExtension)
     }
 
-    private func configureSession() throws {
+    private func configureCategory() throws {
         let configuration = AudioSessionConfiguration.alarmPlayback
         let session = AVAudioSession.sharedInstance()
         var options: AVAudioSession.CategoryOptions = []
@@ -110,7 +143,24 @@ final class ProgressiveAudioEngine {
         case .playback:
             try session.setCategory(.playback, mode: .default, options: options)
         }
-        try session.setActive(true)
+    }
+
+    private func activateSession(completion: @escaping (Bool) -> Void) {
+        let session = AVAudioSession.sharedInstance()
+        if #available(iOS 27.0, *) {
+            session.activate(options: []) { activated, _ in
+                completion(activated)
+            }
+        } else {
+            audioQueue.async {
+                do {
+                    try session.setActive(true)
+                    completion(true)
+                } catch {
+                    completion(false)
+                }
+            }
+        }
     }
 
     private func tick() {
@@ -169,8 +219,10 @@ final class ProgressiveAudioEngine {
     }
 
     private func tearDownPlayers() {
-        volumeTimer?.invalidate()
-        volumeTimer = nil
+        DispatchQueue.main.async { [weak self] in
+            self?.volumeTimer?.invalidate()
+            self?.volumeTimer = nil
+        }
         players.forEach { $0.stop() }
         players = []
         outgoing = nil
@@ -179,11 +231,14 @@ final class ProgressiveAudioEngine {
     }
 
     private func tearDownPlayback() {
+        playbackGeneration += 1
         stopTimer?.invalidate()
         stopTimer = nil
         segmentStarted = nil
         elapsedBeforePause = 0
-        tearDownPlayers()
+        audioQueue.async { [weak self] in
+            self?.tearDownPlayers()
+        }
     }
 
     @objc private func handleInterruption(_ note: Notification) {
@@ -203,7 +258,9 @@ final class ProgressiveAudioEngine {
             let event = PlaybackInterrupt.began
             playback = AlarmPlaybackReducer.reduce(playback, event)
             freezeElapsed()
-            players.forEach { $0.pause() }
+            audioQueue.async { [weak self] in
+                self?.players.forEach { $0.pause() }
+            }
             noteInterruption(event)
         case .ended:
             let optionsRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
@@ -212,15 +269,22 @@ final class ProgressiveAudioEngine {
             playback = AlarmPlaybackReducer.reduce(playback, event)
             noteInterruption(event)
             guard playback.audioRunning, !playback.dismissed else { return }
-            try? AVAudioSession.sharedInstance().setActive(true)
-            segmentStarted = Date()
-            if let incoming, crossfading {
-                incoming.play()
-            }
-            if let outgoing, crossfading {
-                outgoing.play()
-            } else if players.indices.contains(activeIndex) {
-                players[activeIndex].play()
+            let generation = playbackGeneration
+            activateSession { [weak self] activated in
+                guard let self else { return }
+                self.audioQueue.async {
+                    guard activated, self.playbackGeneration == generation else { return }
+                    guard self.playback.audioRunning, !self.playback.dismissed else { return }
+                    self.segmentStarted = Date()
+                    if let incoming = self.incoming, self.crossfading {
+                        incoming.play()
+                    }
+                    if let outgoing = self.outgoing, self.crossfading {
+                        outgoing.play()
+                    } else if self.players.indices.contains(self.activeIndex) {
+                        self.players[self.activeIndex].play()
+                    }
+                }
             }
         default:
             break
