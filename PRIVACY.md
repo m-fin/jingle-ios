@@ -8,7 +8,7 @@ Jingle is a bedside alarm clock. It keeps what you set on the iPhone that is run
 
 ## Data stored on this phone
 
-Alarms, snooze times, and appearance choices are saved on the device. Jingle uses on-device storage for that. Nothing in that store is sent to a server operated for Jingle.
+Alarms, snooze times, timers, and appearance choices are saved on the device. Jingle uses on-device storage for that. Nothing in that store is sent to a server operated for Jingle. A timer keeps its end time on the phone so it can ring after the app is closed.
 
 The clock reads the iPhone’s own time so the face matches the phone. It does not request location.
 

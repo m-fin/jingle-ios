@@ -7,6 +7,8 @@ import WidgetKit
 
 @MainActor
 final class AlarmController: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = AlarmController()
+
     @Published var library: AlarmLibrary = .empty
     @Published var now = Date()
     @Published var readiness = PermissionReadinessEvaluator.evaluate(
@@ -121,6 +123,24 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
         stopPreview()
     }
 
+    /// Adds or re-enables a one-shot alarm from a link or Siri. Returns the armed alarm.
+    @discardableResult
+    func armOneShot(hour: Int, minute: Int, label: String) -> Alarm? {
+        if !didStart {
+            library = AlarmLibrarySeeder.seedIfNeeded(store.load())
+        }
+        var next = library
+        guard let alarm = next.armOneShot(hour: hour, minute: minute, label: label) else { return nil }
+        library = next
+        persistSchedule()
+        return alarm
+    }
+
+    func arm(from url: URL) -> Bool {
+        guard let request = AlarmLink.parse(url) else { return false }
+        return armOneShot(hour: request.hour, minute: request.minute, label: request.label) != nil
+    }
+
     func delete(_ id: String) {
         library.alarms.removeAll { $0.id == id }
         if ringingAlarmID == id {
@@ -208,6 +228,7 @@ final class AlarmController: NSObject, ObservableObject, UNUserNotificationCente
             refreshBedside()
         }
         Task {
+            await armAlarms(now: Date())
             await liveActivities.sync(library: library, now: Date(), ringingID: ringingAlarmID)
             WidgetCenter.shared.reloadAllTimelines()
         }

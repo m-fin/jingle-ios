@@ -99,3 +99,21 @@ The eight wake files in `Jingle/Sounds` are 28-second mono little-endian 16-bit 
 This build targets iOS 17. AlarmKit covers the silent switch on iOS 26 and does not need a special entitlement.
 
 **Critical Alerts** stay out of `Jingle.entitlements`. Apple grants `com.apple.developer.usernotifications.critical-alerts` only after a separate approval. Adding it before that approval breaks signing.
+
+## Timers
+
+The **Timers** tab sits next to **Alarms**. One tap starts 15m, 30m, 1h, 2h, 3h, 4h, 6h, 8h or 12h, and **Custom hours and minutes** goes up to 99 h 59 min. Run up to twelve at once. Each has a name, a tone from the same eight wake pieces, and Pause / Resume / Cancel. Tap a timer to rename it or change its length.
+
+A timer counts to a wall-clock end time, so it keeps going with Jingle closed. When it ends:
+
+- iOS 26 with Alarms allowed: an AlarmKit alarm rings on the Lock Screen and on silent.
+- Otherwise: a Time Sensitive notification with the timer's tone, plus two follow-up nudges (+1 and +3 min) until you stop it.
+- Jingle open: a full-screen "Time's up" with Stop, and the tone plays from the app.
+
+A Live Activity (Lock Screen and Dynamic Island) counts down each running timer, and the **Timers** widget (small, medium, Lock Screen circular, rectangular and inline) shows the next ones. Siri: "Start a 2 hour timer in Jingle". The Shortcuts app also has "Start a custom Jingle timer". Nothing flashes or strobes.
+
+`JingleTimer`, `TimerLibrary`, `TimerStore` and the notification, AlarmKit and Live Activity planners are in `JingleCore` with tests in `TimerTests.swift` (`swift test` in `JingleCore`). The catalog-track option from the Expo app is not in this native app, so timers use the eight bundled wake tones.
+
+## Links and Siri
+
+`jingle://alarm?hour=23&minute=11&label=Night` opens the Alarms tab and arms a one-time alarm. The same time and label turns that alarm back on instead of adding a duplicate. `jingle://timers` opens Timers. `jingle://timers?minutes=15&label=Tea` starts that timer. Opening the same timer link again keeps the timer that is already running or paused. Siri and Shortcuts: "Set an alarm in Jingle".

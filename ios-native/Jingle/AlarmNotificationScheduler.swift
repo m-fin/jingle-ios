@@ -23,7 +23,18 @@ final class AlarmNotificationScheduler {
             intentIdentifiers: [],
             options: [.customDismissAction]
         )
-        center.setNotificationCategories([category])
+        let stopTimer = UNNotificationAction(
+            identifier: TimerNotificationIdentity.stopActionIdentifier,
+            title: "Stop",
+            options: []
+        )
+        let timerCategory = UNNotificationCategory(
+            identifier: TimerNotificationIdentity.categoryIdentifier,
+            actions: [stopTimer],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([category, timerCategory])
     }
 
     func clearDelivered(for alarmID: String) async {

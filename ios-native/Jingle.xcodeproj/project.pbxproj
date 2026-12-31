@@ -40,6 +40,17 @@
 		A10000000000000000000022 /* JingleCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000014 /* JingleCore */; };
 		A10000000000000000000023 /* JingleCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000015 /* JingleCore */; };
 		A10000000000000000000021 /* JingleWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* JingleWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000201 /* TimerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000200 /* TimerController.swift */; };
+		A10000000000000000000203 /* TimersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000202 /* TimersView.swift */; };
+		A10000000000000000000205 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000204 /* RootView.swift */; };
+		A10000000000000000000207 /* TimerSchedulers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000206 /* TimerSchedulers.swift */; };
+		A10000000000000000000209 /* TimerIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000208 /* TimerIntents.swift */; };
+		A1000000000000000000020B /* TimersWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000020A /* TimersWidget.swift */; };
+		A1000000000000000000020D /* JingleTimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000020C /* JingleTimerLiveActivity.swift */; };
+		A1000000000000000000020F /* JingleTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000020E /* JingleTimerAttributes.swift */; };
+		A10000000000000000000210 /* JingleTimerAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000020E /* JingleTimerAttributes.swift */; };
+		A10000000000000000000212 /* StopJingleTimerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000211 /* StopJingleTimerIntent.swift */; };
+		A10000000000000000000213 /* StopJingleTimerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000211 /* StopJingleTimerIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -101,6 +112,15 @@
 		A1000000000000000000007D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1000000000000000000007E /* DismissJingleAlarmIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissJingleAlarmIntent.swift; sourceTree = "<group>"; };
 		A1000000000000000000007F /* JingleAlarmAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JingleAlarmAttributes.swift; sourceTree = "<group>"; };
+		A10000000000000000000200 /* TimerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerController.swift; sourceTree = "<group>"; };
+		A10000000000000000000202 /* TimersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimersView.swift; sourceTree = "<group>"; };
+		A10000000000000000000204 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		A10000000000000000000206 /* TimerSchedulers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerSchedulers.swift; sourceTree = "<group>"; };
+		A10000000000000000000208 /* TimerIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerIntents.swift; sourceTree = "<group>"; };
+		A1000000000000000000020A /* TimersWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimersWidget.swift; sourceTree = "<group>"; };
+		A1000000000000000000020C /* JingleTimerLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JingleTimerLiveActivity.swift; sourceTree = "<group>"; };
+		A1000000000000000000020E /* JingleTimerAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JingleTimerAttributes.swift; sourceTree = "<group>"; };
+		A10000000000000000000211 /* StopJingleTimerIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopJingleTimerIntent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,6 +165,11 @@
 		A10000000000000000000004 /* Jingle */ = {
 			isa = PBXGroup;
 			children = (
+				A10000000000000000000200 /* TimerController.swift */,
+				A10000000000000000000202 /* TimersView.swift */,
+				A10000000000000000000204 /* RootView.swift */,
+				A10000000000000000000206 /* TimerSchedulers.swift */,
+				A10000000000000000000208 /* TimerIntents.swift */,
 				A10000000000000000000065 /* AlarmController.swift */,
 				A10000000000000000000066 /* AlarmEditorView.swift */,
 				A10000000000000000000067 /* AlarmHomeView.swift */,
@@ -184,6 +209,8 @@
 		A10000000000000000000005 /* JingleWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				A1000000000000000000020A /* TimersWidget.swift */,
+				A1000000000000000000020C /* JingleTimerLiveActivity.swift */,
 				A10000000000000000000078 /* JingleLiveActivityWidget.swift */,
 				A10000000000000000000079 /* JingleWidgetsBundle.swift */,
 				A1000000000000000000007A /* NextAlarmWidget.swift */,
@@ -197,6 +224,8 @@
 		A10000000000000000000006 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A1000000000000000000020E /* JingleTimerAttributes.swift */,
+				A10000000000000000000211 /* StopJingleTimerIntent.swift */,
 				A1000000000000000000007E /* DismissJingleAlarmIntent.swift */,
 				A1000000000000000000007F /* JingleAlarmAttributes.swift */,
 			);
@@ -322,6 +351,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000201 /* TimerController.swift in Sources */,
+				A10000000000000000000203 /* TimersView.swift in Sources */,
+				A10000000000000000000205 /* RootView.swift in Sources */,
+				A10000000000000000000207 /* TimerSchedulers.swift in Sources */,
+				A10000000000000000000209 /* TimerIntents.swift in Sources */,
+				A1000000000000000000020F /* JingleTimerAttributes.swift in Sources */,
+				A10000000000000000000212 /* StopJingleTimerIntent.swift in Sources */,
 				A10000000000000000000080 /* AlarmController.swift in Sources */,
 				A10000000000000000000081 /* AlarmEditorView.swift in Sources */,
 				A10000000000000000000082 /* AlarmHomeView.swift in Sources */,
@@ -343,6 +379,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000020B /* TimersWidget.swift in Sources */,
+				A1000000000000000000020D /* JingleTimerLiveActivity.swift in Sources */,
+				A10000000000000000000210 /* JingleTimerAttributes.swift in Sources */,
+				A10000000000000000000213 /* StopJingleTimerIntent.swift in Sources */,
 				A10000000000000000000093 /* JingleLiveActivityWidget.swift in Sources */,
 				A10000000000000000000094 /* JingleWidgetsBundle.swift in Sources */,
 				A10000000000000000000095 /* NextAlarmWidget.swift in Sources */,
